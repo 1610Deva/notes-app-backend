@@ -2,30 +2,36 @@ import { Pool } from 'pg';
 import { nanoid } from 'nanoid';
 
 class noteRepositories {
-  constructor(){
+  constructor() {
     this.pool = new Pool();
   }
 
-  async createNote({ title, body, tags }){
+  async createNote({ title, body, tags, owner }) {
     const id = nanoid(16);
     const createdAt = new Date().toISOString();
     const updatedAt = createdAt;
 
     const query = {
-      text: 'INSERT INTO notes(id, title, body, tags, created_at, updated_at) VALUES($1, $2, $3, $4, $5, $6) RETURNING id, title, body, tags, created_at, updated_at',
-      values: [id, title, body, tags, createdAt, updatedAt],
+      text: 'INSERT INTO notes(id, title, body, tags, created_at, updated_at, owner) VALUES($1, $2, $3, $4, $5, $6, $7) RETURNING id, title, body, tags, created_at, updated_at',
+      values: [id, title, body, tags, createdAt, updatedAt, owner],
     };
 
     const result = await this.pool.query(query);
     return result.rows[0];
   }
 
-  async getNotes(){
-    const result = await this.pool.query('SELECT * FROM notes');
+  async getNotes(owner) {
+    const query = {
+      text: 'SELECT * FROM notes WHERE owner = $1',
+      values: [owner],
+    };
+
+    const result = await this.pool.query(query);
+
     return result.rows;
   }
 
-  async getNoteById(id){
+  async getNoteById(id) {
     const query = {
       text: 'SELECT * FROM notes WHERE id = $1',
       values: [id],
@@ -35,7 +41,7 @@ class noteRepositories {
     return result.rows[0];
   }
 
-  async editNote({ id, title, body, tags }){
+  async editNote({ id, title, body, tags }) {
     const updatedAt = new Date().toISOString();
 
     const query = {
@@ -47,7 +53,7 @@ class noteRepositories {
     return result.rows[0];
   }
 
-  async deleteNoteById(id){
+  async deleteNoteById(id) {
     const query = {
       text: 'DELETE FROM notes WHERE id = $1 RETURNING id',
       values: [id],
@@ -57,6 +63,26 @@ class noteRepositories {
     return result.rows[0].id;
   }
 
-};
+  async verifyNoteOwner(id, owner) {
+    const query = {
+      text: 'SELECT * FROM notes WHERE id = $1',
+      values: [id],
+    };
 
-export default new noteRepositories;
+    const result = await this.pool.query(query);
+
+    if (!result.rows.length) {
+      return null;
+    }
+
+    const note = result.rows[0];
+
+    if (note.owner !== owner) {
+      return null;
+    }
+
+    return result.rows[0];
+  }
+}
+
+export default new noteRepositories();
