@@ -25,7 +25,8 @@
     "nanoid": "^6.0.2",
     "node-pg-migrate": "^9.0.1",
     "nodemon": "^3.1.14",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "redis": "^6.4.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
